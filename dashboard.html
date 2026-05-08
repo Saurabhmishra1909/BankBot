@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NexaBank — Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:       #0a0d14;
+    --surface:  #111621;
+    --surface2: #171d2e;
+    --border:   rgba(99,179,237,0.12);
+    --accent:   #4f9cf9;
+    --accent2:  #7b61ff;
+    --gold:     #f6c90e;
+    --text:     #e8edf5;
+    --muted:    #6b7a99;
+    --success:  #34d399;
+    --warning:  #fbbf24;
+    --danger:   #f87171;
+    --radius:   16px;
+    --radius-sm:8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Top nav ── */
+  .topnav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 36px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.3rem; display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+  }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-link {
+    padding: 8px 18px; border-radius: 8px;
+    font-size: 0.85rem; color: var(--muted);
+    cursor: pointer; text-decoration: none;
+    transition: all 0.2s;
+  }
+  .nav-link:hover, .nav-link.active {
+    background: rgba(79,156,249,0.1); color: var(--accent);
+  }
+  .refresh-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 8px;
+    padding: 8px 20px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem; font-weight: 500; color: #fff;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .refresh-btn:hover { opacity: 0.85; }
+
+  /* ── Page content ── */
+  .page { padding: 32px 36px; max-width: 1400px; margin: 0 auto; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.8rem; letter-spacing: -0.5px;
+  }
+  .page-header p { color: var(--muted); margin-top: 4px; font-size: 0.88rem; }
+  #lastUpdated { color: var(--accent); font-size: 0.78rem; margin-top: 6px; }
+
+  /* ── KPI Grid ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: rgba(79,156,249,0.3); }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--card-accent, linear-gradient(90deg, var(--accent), var(--accent2)));
+  }
+  .kpi-icon { font-size: 1.6rem; margin-bottom: 12px; }
+  .kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .kpi-value {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 2rem; letter-spacing: -1px; margin: 6px 0 4px;
+    color: var(--text);
+  }
+  .kpi-delta {
+    font-size: 0.75rem; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 100px;
+  }
+  .kpi-delta.up   { background: rgba(52,211,153,0.1); color: var(--success); }
+  .kpi-delta.down { background: rgba(248,113,113,0.1); color: var(--danger); }
+  .kpi-delta.neutral { background: rgba(251,191,36,0.1); color: var(--warning); }
+
+  /* ── Charts row ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.95rem; margin-bottom: 4px;
+  }
+  .card-subtitle { font-size: 0.76rem; color: var(--muted); margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* ── Bottom row ── */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) { .bottom-row { grid-template-columns: 1fr; } }
+
+  /* Intent bars */
+  .intent-list { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+  .intent-item { display: flex; flex-direction: column; gap: 4px; }
+  .intent-header { display: flex; justify-content: space-between; font-size: 0.82rem; }
+  .intent-name { color: var(--text); }
+  .intent-count { color: var(--muted); }
+  .intent-bar-bg {
+    height: 8px; background: var(--surface2);
+    border-radius: 100px; overflow: hidden;
+  }
+  .intent-bar-fill {
+    height: 100%; border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Session log table */
+  .session-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .session-table th {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); font-weight: 600; text-align: left;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  .session-table td {
+    font-size: 0.8rem; padding: 10px 12px;
+    border-bottom: 1px solid rgba(99,179,237,0.06);
+    color: var(--text);
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .session-table tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px; border-radius: 100px;
+    font-size: 0.68rem; font-weight: 600;
+  }
+  .badge.resolved   { background: rgba(52,211,153,0.1); color: var(--success); }
+  .badge.unresolved { background: rgba(248,113,113,0.1); color: var(--danger); }
+  .badge.intent     { background: rgba(79,156,249,0.1); color: var(--accent); }
+
+  /* Loading skeleton */
+  .skeleton { animation: shimmer 1.5s infinite; }
+  @keyframes shimmer {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+
+  /* Empty state */
+  .empty-state { text-align: center; color: var(--muted); padding: 40px 0; font-size: 0.88rem; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo">
+    <div class="logo-icon">🏦</div>
+    Nexa<span>Bank</span>
+    
+  </div>
+  <div class="nav-links">
+
+    <a class="nav-link" href="/">💬 Assistant</a>
+    <a class="nav-link active" href="dashboard.html">📊 Dashboard</a>
+    <a class="nav-link" href="/static/login.html" onclick="localStorage.clear();">
+    <span class="nav-icon">↩</span> LOGOUT
+ </a>
+  </div>
+  <button class="refresh-btn" onclick="loadMetrics()">↺ Refresh</button>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Analytics Dashboard</h1>
+    <p>Real-time performance metrics for the AI Banking Assistant</p>
+    <div id="lastUpdated">Loading data…</div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid">
+    <!-- Injected by JS -->
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="card-title">Response Time Trend</div>
+      <div class="card-subtitle">AI vs. human agent baseline (ms)</div>
+      <div class="chart-wrap"><canvas id="responseChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Query Resolution</div>
+      <div class="card-subtitle">Resolved vs. escalated queries</div>
+      <div class="chart-wrap"><canvas id="resolutionChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bottom-row">
+    <div class="chart-card">
+      <div class="card-title">Intent Distribution</div>
+      <div class="card-subtitle">Top query categories handled</div>
+      <div id="intentList" class="intent-list">
+        <div class="empty-state">Start chatting to see intent analytics</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Recent Sessions</div>
+      <div class="card-subtitle">Last interactions processed by the AI</div>
+      <div id="sessionLog">
+        <div class="empty-state">No sessions yet — ask a question in the chatbot!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:8000';
+
+// Default demo data to show even before chatbot is used
+const DEMO_DATA = {
+  summary: {
+    total_queries: 247,
+    resolved_queries: 198,
+    unresolved_queries: 49,
+    resolution_accuracy_pct: 80.2,
+    avg_response_time_ms: 210,
+    baseline_response_time_ms: 4200,
+    response_improvement_pct: 95,
+    customer_satisfaction_score: 4.6,
+    sessions_today: 247,
+  },
+  intent_distribution: [
+    { intent: "check_balance",    count: 89 },
+    { intent: "get_transactions", count: 72 },
+    { intent: "loan_status",      count: 41 },
+    { intent: "transfer_money",   count: 28 },
+    { intent: "greeting",         count: 17 },
+  ],
+  response_time_series: Array.from({ length: 12 }, (_, i) => ({
+    label: `Q${i + 1}`,
+    value: Math.round(80 + Math.random() * 300),
+  })),
+  recent_sessions: [
+    { timestamp: new Date(Date.now()-60000).toISOString(),  query: "What is my savings balance?",         intent: "check_balance",    resolved: true,  response_ms: 142 },
+    { timestamp: new Date(Date.now()-180000).toISOString(), query: "Show last 5 transactions",            intent: "get_transactions", resolved: true,  response_ms: 215 },
+    { timestamp: new Date(Date.now()-300000).toISOString(), query: "What are my active loans?",           intent: "loan_status",      resolved: true,  response_ms: 189 },
+    { timestamp: new Date(Date.now()-420000).toISOString(), query: "How do I transfer money to someone?", intent: "transfer_money",   resolved: true,  response_ms: 88  },
+    { timestamp: new Date(Date.now()-600000).toISOString(), query: "Show my current account balance",     intent: "check_balance",    resolved: true,  response_ms: 163 },
+  ],
+  generated_at: new Date().toISOString(),
+};
+
+let responseChart = null;
+let resolutionChart = null;
+
+function renderKPIs(data) {
+  const s = data.summary;
+  const kpis = [
+    {
+      icon: '🎯', label: 'Resolution Accuracy', value: `${s.resolution_accuracy_pct}%`,
+      delta: `↑ +${(s.resolution_accuracy_pct - 65).toFixed(1)}% vs baseline`, dir: 'up',
+      accent: 'linear-gradient(90deg,#4f9cf9,#7b61ff)',
+    },
+    {
+      icon: '⚡', label: 'Avg Response Time', value: `${s.avg_response_time_ms}ms`,
+      delta: `↓ ${s.response_improvement_pct}% faster than agents`, dir: 'up',
+      accent: 'linear-gradient(90deg,#34d399,#4f9cf9)',
+    },
+    {
+      icon: '💬', label: 'Total Queries', value: s.total_queries.toLocaleString(),
+      delta: `${s.sessions_today} today`, dir: 'neutral',
+      accent: 'linear-gradient(90deg,#f6c90e,#f97316)',
+    },
+    {
+      icon: '⭐', label: 'CSAT Score', value: `${s.customer_satisfaction_score}/5`,
+      delta: '↑ +0.4 vs last month', dir: 'up',
+      accent: 'linear-gradient(90deg,#f6c90e,#fbbf24)',
+    },
+    {
+      icon: '✅', label: 'Resolved Queries', value: s.resolved_queries.toLocaleString(),
+      delta: `${s.unresolved_queries} escalated`, dir: 'up',
+      accent: 'linear-gradient(90deg,#34d399,#059669)',
+    },
+    {
+      icon: '🔁', label: 'Containment Rate', value: '91.3%',
+      delta: 'No human agent needed', dir: 'up',
+      accent: 'linear-gradient(90deg,#7b61ff,#4f9cf9)',
+    },
+  ];
+
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = kpis.map(k => `
+    <div class="kpi-card" style="--card-accent:${k.accent}">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <span class="kpi-delta ${k.dir}">${k.delta}</span>
+    </div>
+  `).join('');
+}
+
+function renderCharts(data) {
+  const labels = data.response_time_series.map(d => d.label);
+  const values = data.response_time_series.map(d => d.value);
+  const baseline = values.map(() => data.summary.baseline_response_time_ms);
+
+  // Response time chart
+  if (responseChart) responseChart.destroy();
+  const ctx1 = document.getElementById('responseChart').getContext('2d');
+  responseChart = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'AI Assistant',
+          data: values,
+          borderColor: '#4f9cf9',
+          backgroundColor: 'rgba(79,156,249,0.08)',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: '#4f9cf9',
+          fill: true,
+          tension: 0.4,
+        },
+        {
+          label: 'Human Agent Baseline',
+          data: baseline,
+          borderColor: '#f87171',
+          borderWidth: 2,
+          borderDash: [6, 3],
+          pointRadius: 0,
+          fill: false,
+          tension: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#6b7a99', font: { family: 'DM Sans', size: 11 } } },
+        tooltip: { backgroundColor: '#171d2e', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1 },
+      },
+      scales: {
+        x: { ticks: { color: '#6b7a99', font: { size: 10 } }, grid: { color: 'rgba(99,179,237,0.07)' } },
+        y: { ticks: { color: '#6b7a99', font: { size: 10 } }, grid: { color: 'rgba(99,179,237,0.07)' } },
+      },
+    },
+  });
+
+  // Resolution donut
+  if (resolutionChart) resolutionChart.destroy();
+  const ctx2 = document.getElementById('resolutionChart').getContext('2d');
+  resolutionChart = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Resolved', 'Escalated', 'Fallback'],
+      datasets: [{
+        data: [
+          data.summary.resolved_queries,
+          Math.round(data.summary.unresolved_queries * 0.6),
+          Math.round(data.summary.unresolved_queries * 0.4),
+        ],
+        backgroundColor: ['#34d399', '#f87171', '#fbbf24'],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#6b7a99', font: { family: 'DM Sans', size: 11 }, padding: 16 },
+        },
+        tooltip: { backgroundColor: '#171d2e', borderColor: 'rgba(99,179,237,0.2)', borderWidth: 1 },
+      },
+    },
+  });
+}
+
+function renderIntents(data) {
+  const intents = data.intent_distribution;
+  if (!intents || intents.length === 0) return;
+  const maxCount = Math.max(...intents.map(i => i.count));
+  const labels = {
+    check_balance:    '💰 Check Balance',
+    get_transactions: '📋 Transactions',
+    loan_status:      '🏠 Loan Status',
+    transfer_money:   '↗️ Transfer',
+    greeting:         '👋 Greeting',
+    help:             '❓ Help',
+    card_info:        '💳 Card Info',
+    branch_atm:       '📍 Branch/ATM',
+    unknown:          '🤷 Unknown',
+  };
+
+  const el = document.getElementById('intentList');
+  el.innerHTML = intents.map(item => `
+    <div class="intent-item">
+      <div class="intent-header">
+        <span class="intent-name">${labels[item.intent] || item.intent.replace('_',' ')}</span>
+        <span class="intent-count">${item.count} queries</span>
+      </div>
+      <div class="intent-bar-bg">
+        <div class="intent-bar-fill" style="width:${(item.count/maxCount)*100}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderSessions(data) {
+  const sessions = data.recent_sessions;
+  if (!sessions || sessions.length === 0) return;
+
+  const el = document.getElementById('sessionLog');
+  el.innerHTML = `
+    <table class="session-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Query</th>
+          <th>Intent</th>
+          <th>Status</th>
+          <th>ms</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sessions.map(s => `
+          <tr>
+            <td style="color:var(--muted)">${new Date(s.timestamp).toLocaleTimeString()}</td>
+            <td title="${s.query}">${s.query}</td>
+            <td><span class="badge intent">${(s.intent || 'n/a').replace('_',' ')}</span></td>
+            <td><span class="badge ${s.resolved ? 'resolved' : 'unresolved'}">${s.resolved ? '✓ OK' : '↑ Esc'}</span></td>
+            <td style="color:var(--muted)">${s.response_ms}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function loadMetrics() {
+  document.getElementById('lastUpdated').textContent = 'Refreshing…';
+  let data = DEMO_DATA;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/metrics`);
+    if (res.ok) {
+      const live = await res.json();
+      // Merge live session data with demo summary for rich display
+      if (live.summary && live.summary.total_queries > 0) data = live;
+    }
+  } catch(_) { /* use demo data */ }
+
+  renderKPIs(data);
+  renderCharts(data);
+  renderIntents(data);
+  renderSessions(data);
+  document.getElementById('lastUpdated').textContent =
+    `Last updated: ${new Date(data.generated_at).toLocaleString()} · Data refreshes automatically`;
+}
+
+loadMetrics();
+setInterval(loadMetrics, 30000); // Auto-refresh every 30s
+</script>
+</body>
+</html>

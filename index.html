@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NexaBank AI Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0a0d14;
+    --surface:  #111621;
+    --surface2: #171d2e;
+    --border:   rgba(99,179,237,0.12);
+    --accent:   #4f9cf9;
+    --accent2:  #7b61ff;
+    --gold:     #f6c90e;
+    --text:     #e8edf5;
+    --muted:    #6b7a99;
+    --success:  #34d399;
+    --danger:   #f87171;
+    --radius:   16px;
+    --radius-sm:8px;
+    --chat-w:   760px;
+    --sidebar-w:260px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 20px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .logo span { color: var(--accent); }
+
+  .sidebar-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 16px 0 6px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 400;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .nav-item:hover, .nav-item.active {
+    background: rgba(79,156,249,0.1);
+    color: var(--accent);
+  }
+  .nav-item .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  .quick-chips {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1.3;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(79,156,249,0.06);
+  }
+  .chip strong { display: block; color: var(--text); font-size: 0.75rem; margin-bottom: 2px; }
+
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    margin-top: 16px;
+    border: 1px solid var(--border);
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #f6c90e, #f97316);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; color: #000;
+    flex-shrink: 0;
+  }
+  .user-info { overflow: hidden; }
+  .user-name  { font-size: 0.82rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-id    { font-size: 0.7rem; color: var(--muted); }
+
+  /* ── Main ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .topbar-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    color: var(--text);
+  }
+  .topbar-left p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(52,211,153,0.1);
+    border: 1px solid rgba(52,211,153,0.25);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--success);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%  { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  /* ── Chat area ── */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Welcome card */
+  .welcome-card {
+    background: linear-gradient(135deg, rgba(79,156,249,0.08), rgba(123,97,255,0.08));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    text-align: center;
+    max-width: var(--chat-w);
+    margin: 0 auto;
+    width: 100%;
+  }
+  .welcome-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .welcome-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+  .suggestion-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .suggestion-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 18px;
+    font-size: 0.8rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .suggestion-btn:hover {
+    background: rgba(79,156,249,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Message bubbles */
+  .message-row {
+    display: flex;
+    gap: 14px;
+    max-width: var(--chat-w);
+    margin: 0 auto;
+    width: 100%;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .message-row.user { flex-direction: row-reverse; }
+
+  .bubble-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .bubble-avatar.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .bubble-avatar.user-av {
+    background: linear-gradient(135deg, #f6c90e, #f97316);
+    color: #000;
+  }
+
+  .bubble-wrap { display: flex; flex-direction: column; gap: 4px; max-width: 82%; }
+  .message-row.user .bubble-wrap { align-items: flex-end; }
+
+  .bubble {
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    font-size: 0.88rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .bubble.bot {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--text);
+  }
+  .bubble.user-msg {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border-top-right-radius: 4px;
+  }
+
+  .bubble strong { font-weight: 600; color: var(--gold); }
+  .bubble.user-msg strong { color: rgba(255,255,255,0.9); }
+  .bubble em { color: var(--muted); font-style: italic; }
+  .bubble code { font-family: monospace; background: rgba(255,255,255,0.07); padding: 1px 6px; border-radius: 4px; font-size: 0.82em; }
+
+  .meta-row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .intent-tag {
+    background: rgba(79,156,249,0.1);
+    border: 1px solid rgba(79,156,249,0.2);
+    color: var(--accent);
+    border-radius: 100px;
+    padding: 2px 10px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Typing indicator */
+  .typing-row {
+    display: flex; gap: 14px;
+    max-width: var(--chat-w);
+    margin: 0 auto;
+    width: 100%;
+  }
+  .typing-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-top-left-radius: 4px;
+    padding: 14px 18px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  /* ── Input bar ── */
+  .input-bar {
+    padding: 20px 32px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .input-wrap {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 8px 6px 18px;
+    max-width: var(--chat-w);
+    margin: 0 auto;
+    transition: border-color 0.2s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+
+  #userInput {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    padding: 10px 0;
+    resize: none;
+  }
+  #userInput::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: 0.9; transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .send-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  .input-hint {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  /* Error bubble */
+  .error-bubble {
+    background: rgba(248,113,113,0.08);
+    border-color: rgba(248,113,113,0.2);
+    color: var(--danger);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .chat-area { padding: 16px; }
+    .input-bar { padding: 12px 16px 16px; }
+    .topbar { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🏦</div>
+    Nexa<span>Bank</span>
+  </div>
+
+  <span class="sidebar-label">Navigation</span>
+  <a class="nav-item active" href="/">
+    <span class="nav-icon">💬</span> AI Assistant
+  </a>
+  <a class="nav-item" href="/dashboard">
+    <span class="nav-icon">📊</span> Analytics Dashboard
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">💳</span> My Accounts
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">↗️</span> Transfers
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">🔔</span> Alerts
+  </a>
+  
+  <a class="nav-item" href="/static/login.html" onclick="localStorage.clear();">
+    <span class="nav-icon">↩</span> LOGOUT
+  </a>
+  <span class="sidebar-label">Quick Queries</span>
+  <div class="quick-chips">
+    <div class="chip" onclick="sendSuggestion('What is my savings account balance?')">
+      <strong>💰 Check Balance</strong>Current account overview
+    </div>
+    <div class="chip" onclick="sendSuggestion('Show my last 5 transactions')">
+      <strong>📋 Recent Activity</strong>Last 5 transactions
+    </div>
+    <div class="chip" onclick="sendSuggestion('What are my active loans?')">
+      <strong>🏠 Loan Status</strong>EMI & due dates
+    </div>
+  </div>
+
+  <div class="user-card">
+    <div class="avatar">PS</div>
+    <div class="user-info">
+      <div class="user-name" id="displayUserName">User</div>
+      <div class="user-id">Premium Account</div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>AI Customer Assistant</h1>
+      <p>Powered by NexaBank Intelligence Engine</p>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot"></span> All Systems Operational
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="welcome-card" id="welcomeCard">
+      <h2>Hello! 👋</h2>
+      <p>Your intelligent banking assistant is ready.<br/>Ask me anything about your accounts, transactions, loans, and more.</p>
+      <div class="suggestion-row">
+        <button class="suggestion-btn" onclick="sendSuggestion('What is my savings balance?')">💰 Savings balance</button>
+        <button class="suggestion-btn" onclick="sendSuggestion('Show last 10 transactions in current account')">📋 Last 10 transactions</button>
+        <button class="suggestion-btn" onclick="sendSuggestion('Show my loan status')">🏠 Loan status</button>
+        <button class="suggestion-btn" onclick="sendSuggestion('How do I transfer money?')">↗️ Transfer funds</button>
+        <button class="suggestion-btn" onclick="sendSuggestion('Find nearest ATM')">📍 Nearest ATM</button>
+        <button class="suggestion-btn" onclick="sendSuggestion('What can you help me with?')">❓ Help</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea
+        id="userInput"
+        rows="1"
+        placeholder="Ask me about your balance, transactions, loans…"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="input-hint">Press <kbd style="background:var(--surface2);padding:1px 6px;border-radius:4px;border:1px solid var(--border)">Enter</kbd> to send · <kbd style="background:var(--surface2);padding:1px 6px;border-radius:4px;border:1px solid var(--border)">Shift+Enter</kbd> for new line</div>
+  </div>
+</main>
+
+<script>
+const API_BASE = '';
+
+// Dynamically set user name
+document.addEventListener("DOMContentLoaded", () => {
+    const name = localStorage.getItem('userName');
+    if(name) {
+        document.getElementById('displayUserName').textContent = name;
+    }
+});
+
+let isBusy     = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function sendSuggestion(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function renderMarkdown(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/_(.*?)_/g,       '<em>$1</em>')
+    .replace(/`(.*?)`/g,       '<code>$1</code>')
+    .replace(/\n/g,            '<br/>');
+}
+
+function appendMessage(role, text, meta = null) {
+  const welcomeCard = document.getElementById('welcomeCard');
+  if (welcomeCard) welcomeCard.remove();
+
+  const area = document.getElementById('chatArea');
+
+  const row = document.createElement('div');
+  row.className = `message-row ${role === 'user' ? 'user' : ''}`;
+
+  const avDiv = document.createElement('div');
+  avDiv.className = `bubble-avatar ${role === 'user' ? 'user-av' : 'bot'}`;
+  avDiv.textContent = role === 'user' ? 'ME' : '🤖';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'bubble-wrap';
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role === 'user' ? 'user-msg' : 'bot'} ${meta?.error ? 'error-bubble' : ''}`;
+  bubble.innerHTML = renderMarkdown(text);
+  wrap.appendChild(bubble);
+
+  if (meta && role !== 'user') {
+    const metaRow = document.createElement('div');
+    metaRow.className = 'meta-row';
+    if (meta.intent && meta.intent !== 'unknown') {
+      const tag = document.createElement('span');
+      tag.className = 'intent-tag';
+      tag.textContent = meta.intent.replace('_', ' ');
+      metaRow.appendChild(tag);
+    }
+    const time = document.createElement('span');
+    time.textContent = `${meta.response_time_ms}ms · ${new Date().toLocaleTimeString()}`;
+    metaRow.appendChild(time);
+    wrap.appendChild(metaRow);
+  }
+
+  row.appendChild(avDiv);
+  row.appendChild(wrap);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const row  = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typingIndicator';
+  row.innerHTML = `
+    <div class="bubble-avatar bot">🤖</div>
+    <div class="typing-bubble">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>`;
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  if (isBusy) return;
+  const input = document.getElementById('userInput');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  isBusy = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  appendMessage('user', text);
+  showTyping();
+  
+  const token = localStorage.getItem('token');
+  if (!token) {
+      window.location.href = '/static/login.html';
+      return;
+  }
+
+  // FIX 4: Only ONE fetch call that correctly passes the JWT token
+  try {
+    const res = await fetch(`${API_BASE}/api/chat`, {
+      method: 'POST',
+      headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+      },
+      body: JSON.stringify({ 
+          message: text, 
+          user_id: localStorage.getItem('userId') || 'U001', 
+          session_id: 'web-session' 
+      }),
+    });
+
+    if (!res.ok) {
+        if(res.status === 401) {
+            // Token expired, send back to login
+            window.location.href = '/static/login.html';
+            return;
+        }
+        throw new Error(`Server error: ${res.status}`);
+    }
+    
+    const data = await res.json();
+    hideTyping();
+    appendMessage('bot', data.reply, { intent: data.intent, response_time_ms: data.response_time_ms });
+  } catch (err) {
+    hideTyping();
+    appendMessage('bot',
+      '⚠️ Unable to reach the banking server.\n\nPlease ensure the backend is running.',
+      { error: true, intent: null, response_time_ms: 0 }
+    );
+  } finally {
+    isBusy = false;
+    document.getElementById('sendBtn').disabled = false;
+    input.focus();
+  }
+}
+</script>
+</body>
+</html>
